@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM & Analisis Risiko PBJT 2026 — Bapenda Kab. Lombok Tengah</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (Excel Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable (PDF Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .sticky-col-1 {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background-color: inherit;
+    }
+    .sticky-col-2 {
+      position: sticky;
+      left: 44px;
+      z-index: 15;
+      background-color: inherit;
+    }
+    thead .sticky-col-1,
+    thead .sticky-col-2 {
+      z-index: 25;
+      background-color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- =====================================================================
+       LOGIN GATE SECTION (TERINTEGRASI DENGAN SESSION SIPANTAU)
+  ====================================================================== -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 to-indigo-900 p-6 text-white">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center">
+              <i data-lucide="radar" class="w-6 h-6 text-rose-300"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-200 block">Compliance Risk Management</span>
+              <h1 class="text-lg font-extrabold tracking-tight">ANALISIS RISIKO PBJT 2026</h1>
+            </div>
+          </div>
+          <button type="button" onclick="openApiModal()" title="Atur URL API" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-100">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-xs text-indigo-100/90 mt-3 leading-relaxed">
+          Pemetaan Risiko Wajib Pajak PBJT untuk Penetapan Sasaran <strong>Pemeriksaan</strong>, <strong>Pengawasan</strong>, dan <strong>Pembinaan</strong> — Bapenda Kab. Lombok Tengah.
+        </p>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="loginUsername" required placeholder="Masukkan username..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="password" id="loginPassword" required placeholder="••••••••"
+              class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 outline-none" />
+          </div>
+        </div>
+
+        <div id="loginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="loginErrorText">Username atau password salah.</span>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full py-2.5 px-4 bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk ke Modul Analisis Risiko</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN RISK MANAGEMENT APPLICATION
+  ====================================================================== -->
+  <div id="appView" class="hidden flex-1 flex flex-col">
+
+    <!-- TOP NAVBAR -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center shadow">
+            <i data-lucide="radar" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-extrabold text-base sm:text-lg tracking-tight">CRM RISIKO PBJT 2026</h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-full">Peta Sasaran</span>
+            </div>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Klasifikasi Pemeriksaan, Pengawasan &amp; Pembinaan — Bapenda Lombok Tengah</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="index.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Dashboard Utama</span>
+          </a>
+
+          <button onclick="fetchAndAnalyze(true)" title="Muat Ulang Data"
+            class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 text-xs font-semibold">
+            <i id="refreshIcon" data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">Refresh</span>
+          </button>
+
+          <button onclick="openApiModal()" title="Pengaturan API"
+            class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300">
+            <i data-lucide="link" class="w-4 h-4"></i>
+          </button>
+
+          <div class="flex items-center gap-2 pl-2 border-l border-slate-700">
+            <span id="activeUserLabel" class="text-xs font-bold text-white hidden sm:inline">Admin</span>
+            <button onclick="handleLogout()" title="Keluar"
+              class="p-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+      <!-- =================================================================
+           PARAMETER PENGUKURAN RISIKO (DINAMIS & REAL-TIME)
+      ================================================================== -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wide">Parameter Penilaian Risiko &amp; Ambang Batas Sasaran</h2>
+          </div>
+          <span class="text-[11px] text-slate-500">Ubah parameter di bawah untuk mengkalibrasi ulang pengelompokan WP secara otomatis</span>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Batas Evaluasi Masa Pajak</label>
+            <select id="paramCutoffMonth" onchange="recalculateRisk()"
+              class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 outline-none">
+              <option value="8">Jan – Sep 2026 (9 Masa)</option>
+              <option value="9">Jan – Okt 2026 (10 Masa)</option>
+              <option value="10" selected>Jan – Nov 2026 (11 Masa)</option>
+              <option value="11">Jan – Des 2026 (12 Masa)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ambang Setoran Besar (Rp/Bln)</label>
+            <input type="number" id="paramLargeThreshold" value="5000000" step="500000" onchange="recalculateRisk()"
+              class="w-full px-3 py-2 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ambang Setoran Menengah (Rp/Bln)</label>
+            <input type="number" id="paramMediumThreshold" value="1000000" step="250000" onchange="recalculateRisk()"
+              class="w-full px-3 py-2 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-600 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Min. Bulan Kosong Pemeriksaan</label>
+            <select id="paramMinUnpaidExam" onchange="recalculateRisk()"
+              class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600 outline-none">
+              <option value="1">&ge; 1 Bulan Kosong (Setoran Besar)</option>
+              <option value="2" selected>&ge; 2 Bulan Kosong (Setoran Besar)</option>
+              <option value="3">&ge; 3 Bulan Kosong (Setoran Besar)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="inline-flex items-center gap-2 px-3 py-2 w-full rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="paramOnlyActive" checked onchange="recalculateRisk()" class="rounded text-indigo-600" />
+              <span>Hanya WP Status "Aktif"</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           4 KARTU KLASIFIKASI RISIKO (KLIK UNTUK FILTER LANGSUNG)
+      ================================================================== -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- 1. PEMERIKSAAN -->
+        <div onclick="selectRiskCategory('PEMERIKSAAN')" id="card-PEMERIKSAAN"
+          class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-rose-200 hover:border-rose-500 shadow-sm transition relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 uppercase">Risiko Tinggi</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">TARGET PEMERIKSAAN</h3>
+              <p id="countPemeriksaan" class="text-2xl font-extrabold text-rose-600 mt-1">0 WP</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <i data-lucide="file-search" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <div>Est. Potensi Hilang: <strong id="lossPemeriksaan" class="text-rose-700">Rp 0</strong></div>
+            <div class="text-slate-400">Setoran besar namun bolong / stop-filer</div>
+          </div>
+        </div>
+
+        <!-- 2. PENGAWASAN -->
+        <div onclick="selectRiskCategory('PENGAWASAN')" id="card-PENGAWASAN"
+          class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-amber-200 hover:border-amber-500 shadow-sm transition relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 uppercase">Risiko Sedang</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">TARGET PENGAWASAN</h3>
+              <p id="countPengawasan" class="text-2xl font-extrabold text-amber-600 mt-1">0 WP</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <div>Est. Potensi Tertunda: <strong id="lossPengawasan" class="text-amber-700">Rp 0</strong></div>
+            <div class="text-slate-400">Setor tidak rutin / telat masa berjalan</div>
+          </div>
+        </div>
+
+        <!-- 3. PEMBINAAN -->
+        <div onclick="selectRiskCategory('PEMBINAAN')" id="card-PEMBINAAN"
+          class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-blue-200 hover:border-blue-500 shadow-sm transition relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 uppercase">Edukasi &amp; Pendataan</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">TARGET PEMBINAAN</h3>
+              <p id="countPembinaan" class="text-2xl font-extrabold text-blue-600 mt-1">0 WP</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <div>WP Nihil Setor (0 Bln): <strong id="zeroCountPembinaan" class="text-blue-700">0 WP</strong></div>
+            <div class="text-slate-400">Belum pernah setor / skala kecil tidak rutin</div>
+          </div>
+        </div>
+
+        <!-- 4. RUTIN / PATUH -->
+        <div onclick="selectRiskCategory('RUTIN')" id="card-RUTIN"
+          class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-emerald-200 hover:border-emerald-500 shadow-sm transition relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 uppercase">Risiko Rendah</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">PEMANTAUAN RUTIN</h3>
+              <p id="countRutin" class="text-2xl font-extrabold text-emerald-600 mt-1">0 WP</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-600 space-y-0.5">
+            <div>Total Setoran Patuh: <strong id="setorRutin" class="text-emerald-700">Rp 0</strong></div>
+            <div class="text-slate-400">Setor penuh seluruh masa pajak berjalan</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISUALISASI MATRIKS RISIKO (SCATTER PLOT & RINGKASAN SEKTOR)
+      ================================================================== -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">Kuadran Matriks Risiko (Bulan Kosong vs Rata-Rata Setoran/Bulan)</h3>
+              <p class="text-[11px] text-slate-500">Setiap titik merepresentasikan Wajib Pajak aktif. Arahkan kursor ke titik untuk melihat detail usaha.</p>
+            </div>
+          </div>
+          <div class="h-72">
+            <canvas id="riskScatterChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800 mb-1">Komposisi Target Berdasarkan Jenis PBJT</h3>
+            <p class="text-[11px] text-slate-500 mb-3">Sebaran rekomendasi Pemeriksaan, Pengawasan &amp; Pembinaan per sektor.</p>
+            <div class="h-56">
+              <canvas id="sectorRiskChart"></canvas>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Klik kartu kategori di atas untuk memfilter tabel</span>
+            <button onclick="selectRiskCategory('')" class="text-indigo-600 font-bold hover:underline">Tampilkan Semua</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           FILTER BAR & EKSPOR KERTAS KERJA
+      ================================================================== -->
+      <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Cari Wajib Pajak / NPWPD</label>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="filterSearch" oninput="applyTableFilters()" placeholder="Nama usaha, NPWPD, pemilik..."
+                class="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-600" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Kelompok Rekomendasi</label>
+            <select id="filterCategory" onchange="applyTableFilters()"
+              class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="">Semua Kategori Risiko</option>
+              <option value="PEMERIKSAAN">1. Target Pemeriksaan</option>
+              <option value="PENGAWASAN">2. Target Pengawasan</option>
+              <option value="PEMBINAAN">3. Target Pembinaan</option>
+              <option value="RUTIN">4. Pemantauan Rutin</option>
+              <option value="NONAKTIF">5. Tutup / Non-Aktif</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Jenis PBJT</label>
+            <select id="filterJenis" onchange="applyTableFilters()"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="">Semua Jenis PBJT</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tim AR</label>
+            <select id="filterTim" onchange="applyTableFilters()"
+              class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="">Semua Tim AR</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Urutkan Berdasarkan</label>
+            <select id="sortBy" onchange="applyTableFilters()"
+              class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="score_desc">Skor Risiko Tertinggi</option>
+              <option value="loss_desc">Estimasi Potensi Hilang Terbesar</option>
+              <option value="setor_desc">Total Setoran Terbesar</option>
+              <option value="unpaid_desc">Jumlah Bulan Kosong Terbanyak</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-600">
+            Menampilkan <strong id="showingCount" class="text-slate-900">0</strong> Wajib Pajak hasil pemetaan risiko
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportRiskExcel()"
+              class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Export Kertas Kerja Excel</span>
+            </button>
+            <button onclick="exportRiskPDF()"
+              class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>Cetak Daftar Sasaran (PDF)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TABEL ANALISIS RISIKO & SASARAN TINDAK LANJUT
+      ================================================================== -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3.5 px-3 sticky-col-1 w-11 text-center border-r border-slate-200/70">No</th>
+                <th class="py-3.5 px-3 sticky-col-2 min-w-[225px] border-r border-slate-200">Wajib Pajak &amp; NPWPD</th>
+                <th class="py-3.5 px-3 min-w-[140px]">Tim AR &amp; Pengelola</th>
+                <th class="py-3.5 px-3 text-center min-w-[95px]">Skor Risiko</th>
+                <th class="py-3.5 px-3 min-w-[155px]">Rekomendasi Sasaran</th>
+                <th class="py-3.5 px-3 text-right min-w-[125px]">Total Setor 2026</th>
+                <th class="py-3.5 px-3 text-right min-w-[120px]">Rata-rata / Bln</th>
+                <th class="py-3.5 px-3 text-right min-w-[130px] bg-rose-50/50 text-rose-900">Est. Potensi Hilang</th>
+                <th class="py-3.5 px-3 min-w-[205px]">Pola Bulan Bayar vs Kosong</th>
+                <th class="py-3.5 px-3 min-w-[220px]">Indikator / Alasan Risiko</th>
+                <th class="py-3.5 px-3 text-center min-w-[125px]">Tetapkan Target</th>
+              </tr>
+            </thead>
+            <tbody id="riskTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="11" class="py-12 text-center text-slate-400">
+                  <div class="flex flex-col items-center gap-2">
+                    <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-indigo-600"></i>
+                    <span>Memuat data &amp; menghitung profil risiko Wajib Pajak...</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PAGINATION -->
+        <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between">
+          <button id="prevBtn" onclick="changePage(-1)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 disabled:opacity-40">
+            &larr; Sebelumnya
+          </button>
+          <span id="pageInfo" class="text-xs font-semibold text-slate-600">Halaman 1 dari 1</span>
+          <button id="nextBtn" onclick="changePage(1)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 disabled:opacity-40">
+            Berikutnya &rarr;
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL PENETAPAN TARGET KE GOOGLE SHEETS
+  ====================================================================== -->
+  <div id="targetModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="mIdObjek" class="text-[10px] font-mono text-indigo-300">ID</span>
+          <h3 id="mNamaUsaha" class="text-sm font-extrabold">Penetapan Sasaran Tindak Lanjut</h3>
+        </div>
+        <button onclick="closeTargetModal()" class="p-1 rounded-lg hover:bg-white/10 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="targetForm" class="p-6 space-y-4">
+        <input type="hidden" id="mHiddenId" />
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div>Rekomendasi Sistem: <strong id="mRecBadge" class="text-indigo-700">-</strong> (Skor: <strong id="mRecScore">0</strong>/100)</div>
+          <div class="text-slate-600" id="mRecReason">-</div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Penetapan Status Tindak Lanjut di Database</label>
+          <select id="mStatusTindakLanjut" class="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-600">
+            <option value="Target Pemeriksaan">Target Pemeriksaan (Audit Kepatuhan)</option>
+            <option value="Target Pengawasan">Target Pengawasan (Himbauan / Teguran)</option>
+            <option value="Target Pembinaan">Target Pembinaan (Edukasi &amp; Pendataan)</option>
+            <option value="Surat Himbauan / Teguran">Surat Himbauan / Teguran</option>
+            <option value="Kunjungan Lapangan">Kunjungan Lapangan</option>
+            <option value="Pemantauan Rutin">Pemantauan Rutin</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">PIC / Tim Pelaksana</label>
+          <input type="text" id="mPic" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Analisis Risiko &amp; Instruksi</label>
+          <textarea id="mCatatan" rows="3" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTargetModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+          <button type="submit" id="mSubmitBtn" class="px-5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Simpan Penetapan Target</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL PENGATURAN API URL
+  ====================================================================== -->
+  <div id="apiModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">URL Web App Google Apps Script</h3>
+        <button onclick="closeApiModal()" class="p-1 rounded-lg hover:bg-white/10 text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <input type="url" id="apiUrlInput" class="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-600" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeApiModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Batal</button>
+          <button onclick="saveApiUrl()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       RISK SCORING ENGINE & UI LOGIC
+  ====================================================================== -->
+  <script>
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOKnSEY5uu3d3zixOcK4BhRCx2HWZCgiPu9LRoO5c9SKfN5ZpMxX8Q_Au9oOaKy-A/exec";
+    const STORAGE_URL_KEY = "sipantau_pbjt_gas_url_v1";
+    const SESSION_USER_KEY = "sipantau_pbjt_user_v1";
+
+    const MONTHS = ["jan", "feb", "mar", "apr", "mei", "jun", "jul", "agu", "sep", "okt", "nov", "des"];
+    const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    let rawMasterData = [];
+    let evaluatedData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    const pageSize = 25;
+
+    let scatterChart = null;
+    let sectorChart = null;
+
+    function getScriptUrl() {
+      return localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_SCRIPT_URL;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      document.getElementById("apiUrlInput").value = getScriptUrl();
+
+      const savedUser = sessionStorage.getItem(SESSION_USER_KEY);
+      if (savedUser) {
+        enterApp(JSON.parse(savedUser));
+      }
+    });
+
+    function parseNum(v) {
+      if (typeof v === "number") return isNaN(v) ? 0 : v;
+      if (!v) return 0;
+      const n = parseFloat(String(v).replace(/[^0-9.-]/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function formatRp(n) {
+      return "Rp " + Math.round(parseNum(n)).toLocaleString("id-ID");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const bg = type === "success" ? "bg-emerald-700" : type === "error" ? "bg-rose-700" : "bg-slate-900";
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-white text-xs font-semibold ${bg}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // LOGIN
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+      const btn = document.getElementById("loginSubmitBtn");
+      const errBox = document.getElementById("loginError");
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(getScriptUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "login", username, password })
+        });
+        const json = await res.json();
+        if (json.status === "success" || json.success === true || json.authenticated === true) {
+          const user = json.user || { username };
+          sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+          enterApp(user);
+        } else {
+          document.getElementById("loginErrorText").textContent = json.message || "Login gagal.";
+          errBox.classList.remove("hidden");
+        }
+      } catch (err) {
+        document.getElementById("loginErrorText").textContent = "Gagal terhubung ke server GAS.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function enterApp(user) {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("activeUserLabel").textContent = user.username || "Admin";
+      fetchAndAnalyze(false);
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem(SESSION_USER_KEY);
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    // FETCH DATA
+    async function fetchAndAnalyze(notify = false) {
+      const icon = document.getElementById("refreshIcon");
+      icon.classList.add("animate-spin");
+      try {
+        const res = await fetch(`${getScriptUrl()}?action=getData&t=${Date.now()}`);
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json.data || json.master || json.rows || []);
+
+        rawMasterData = rows.map(raw => {
+          const getV = (...keys) => {
+            for (const k of keys) {
+              if (raw[k] !== undefined && raw[k] !== null) return raw[k];
+              const lk = Object.keys(raw).find(rk => rk.toLowerCase() === k.toLowerCase());
+              if (lk !== undefined && raw[lk] !== null) return raw[lk];
+            }
+            return "";
+          };
+          const obj = {
+            id_objek: String(getV("id_objek")).trim(),
+            npwpd: String(getV("npwpd")).trim(),
+            jenis_pbjt: String(getV("jenis_pbjt")).trim() || "Lainnya",
+            sub_jenis_pajak: String(getV("sub_jenis_pajak")).trim() || "-",
+            nama_usaha: String(getV("nama_usaha")).trim(),
+            alamat_usaha: String(getV("alamat_usaha")).trim(),
+            nama_pemilik: String(getV("nama_pemilik")).trim(),
+            status_operasional: String(getV("status_operasional")).trim() || "Aktif",
+            status_tindak_lanjut: String(getV("status_tindak_lanjut")).trim() || "Belum Ditindak",
+            pic_petugas: String(getV("pic_petugas")).trim(),
+            pengelola: String(getV("pengelola")).trim(),
+            tim_ar: String(getV("tim_ar")).trim() || "NON-TIM",
+            status_kelola: String(getV("status_kelola")).trim() || "-",
+            pejabat_pendamping: String(getV("pejabat_pendamping")).trim() || "-",
+            catatan: String(getV("catatan")).trim(),
+            link_map: String(getV("link_map")).trim()
+          };
+          MONTHS.forEach(m => { obj[m] = parseNum(getV(m)); });
+          return obj;
+        });
+
+        populateDropdowns();
+        recalculateRisk();
+        if (notify) showToast(`Analisis risiko diperbarui untuk ${rawMasterData.length} objek pajak.`, "success");
+      } catch (e) {
+        showToast("Gagal memuat data dari Google Sheets.", "error");
+      } finally {
+        icon.classList.remove("animate-spin");
+      }
+    }
+
+    function populateDropdowns() {
+      const fill = (id, vals, def) => {
+        const el = document.getElementById(id);
+        const uniq = [...new Set(vals.filter(Boolean))].sort();
+        el.innerHTML = `<option value="">${def}</option>` + uniq.map(v => `<option value="${v}">${v}</option>`).join("");
+      };
+      fill("filterJenis", rawMasterData.map(d => d.jenis_pbjt), "Semua Jenis PBJT");
+      fill("filterTim", rawMasterData.map(d => d.tim_ar), "Semua Tim AR");
+    }
+
+    // =========================================================================
+    // INTI ALGORITMA PENGUKURAN RISIKO (BESARAN SETORAN & BULAN KOSONG)
+    // =========================================================================
+    function recalculateRisk() {
+      const cutoffIdx = parseInt(document.getElementById("paramCutoffMonth").value, 10);
+      const largeThreshold = parseNum(document.getElementById("paramLargeThreshold").value) || 5000000;
+      const mediumThreshold = parseNum(document.getElementById("paramMediumThreshold").value) || 1000000;
+      const minUnpaidExam = parseInt(document.getElementById("paramMinUnpaidExam").value, 10) || 2;
+      const onlyActive = document.getElementById("paramOnlyActive").checked;
+
+      const evalMonths = MONTHS.slice(0, cutoffIdx + 1);
+      const evalLabels = MONTH_LABELS.slice(0, cutoffIdx + 1);
+      const totalEvalMonths = evalMonths.length;
+
+      evaluatedData = rawMasterData
+        .filter(wp => !onlyActive || wp.status_operasional.toLowerCase() === "aktif")
+        .map(wp => {
+          const isAktif = wp.status_operasional.toLowerCase() === "aktif";
+          let totalSetor = 0;
+          let paidCount = 0;
+          let maxMonthly = 0;
+          const unpaidMonthNames = [];
+
+          evalMonths.forEach((m, i) => {
+            const val = wp[m];
+            totalSetor += val;
+            if (val > 0) {
+              paidCount++;
+              if (val > maxMonthly) maxMonthly = val;
+            } else {
+              unpaidMonthNames.push(evalLabels[i]);
+            }
+          });
+
+          const unpaidCount = totalEvalMonths - paidCount;
+          const avgPerPaidMonth = paidCount > 0 ? totalSetor / paidCount : 0;
+          const estPotentialLoss = avgPerPaidMonth * unpaidCount;
+
+          // Hitung bulan kosong berturut-turut di akhir periode (stop-filer detection)
+          let consecutiveTailUnpaid = 0;
+          for (let i = evalMonths.length - 1; i >= 0; i--) {
+            if (wp[evalMonths[i]] === 0) consecutiveTailUnpaid++;
+            else break;
+          }
+
+          // 1. Komponen Skor Bulan Kosong (Maks 50 poin)
+          const unpaidRatioScore = (unpaidCount / totalEvalMonths) * 35;
+          const tailPenalty = Math.min(consecutiveTailUnpaid * 5, 15);
+          const complianceRiskScore = unpaidRatioScore + tailPenalty;
+
+          // 2. Komponen Skor Besaran Setoran / Materialitas (Maks 50 poin)
+          let materialityScore = 0;
+          if (avgPerPaidMonth >= largeThreshold || maxMonthly >= largeThreshold * 1.5) {
+            materialityScore = 45;
+          } else if (avgPerPaidMonth >= mediumThreshold) {
+            materialityScore = 28;
+          } else if (paidCount > 0) {
+            materialityScore = 14;
+          } else {
+            // Belum pernah bayar sama sekali: beri skor potensi lebih tinggi jika berlabel DES CONS
+            materialityScore = wp.status_kelola === "DES CONS" ? 25 : 10;
+          }
+
+          // Penalti fluktuasi tajam (jika setoran bulan terakhir turun >60% dari bulan tertinggi)
+          const lastPaidVal = [...evalMonths].reverse().map(m => wp[m]).find(v => v > 0) || 0;
+          const sharpDrop = maxMonthly >= largeThreshold && lastPaidVal > 0 && lastPaidVal < maxMonthly * 0.4;
+          const dropBonus = sharpDrop ? 10 : 0;
+
+          const rawScore = isAktif ? Math.min(100, Math.round(complianceRiskScore + materialityScore + dropBonus)) : 0;
+
+          // 3. Klasifikasi Kelompok Target Tindak Lanjut
+          let category = "RUTIN";
+          let categoryLabel = "Pemantauan Rutin";
+          let reasons = [];
+
+          if (!isAktif) {
+            category = "NONAKTIF";
+            categoryLabel = "Tutup / Non-Aktif";
+            reasons.push(`Status operasional: ${wp.status_operasional}`);
+          } else if (
+            (avgPerPaidMonth >= largeThreshold || maxMonthly >= largeThreshold) &&
+            (unpaidCount >= minUnpaidExam || sharpDrop)
+          ) {
+            category = "PEMERIKSAAN";
+            categoryLabel = "Target Pemeriksaan";
+            if (unpaidCount >= minUnpaidExam) {
+              reasons.push(`Kontributor besar (rata-rata ${formatRp(avgPerPaidMonth)}/bln) dengan ${unpaidCount} bulan kosong (${unpaidMonthNames.slice(-3).join(", ")})`);
+            }
+            if (sharpDrop) {
+              reasons.push(`Fluktuasi setoran turun tajam >60% dari puncak ${formatRp(maxMonthly)}`);
+            }
+          } else if (paidCount > 0 && unpaidCount >= 1) {
+            category = "PENGAWASAN";
+            categoryLabel = "Target Pengawasan";
+            reasons.push(`Setoran tidak rutin: ${unpaidCount} dari ${totalEvalMonths} masa kosong (${unpaidMonthNames.join(", ")})`);
+            if (consecutiveTailUnpaid >= 2) {
+              reasons.push(`Berhenti setor ${consecutiveTailUnpaid} bulan terakhir berturut-turut`);
+            }
+          } else if (paidCount === 0) {
+            category = "PEMBINAAN";
+            categoryLabel = "Target Pembinaan";
+            reasons.push(`Nihil setoran (Rp 0) selama ${totalEvalMonths} masa pajak berjalan — perlu pendataan/edukasi SPTPD`);
+          } else {
+            category = "RUTIN";
+            categoryLabel = "Pemantauan Rutin";
+            reasons.push(`Patuh menyetor penuh ${paidCount} dari ${totalEvalMonths} masa pajak`);
+          }
+
+          return {
+            ...wp,
+            evalMonths,
+            totalSetorCutoff: totalSetor,
+            paidCount,
+            unpaidCount,
+            unpaidMonthNames,
+            avgPerPaidMonth,
+            estPotentialLoss,
+            riskScore: rawScore,
+            category,
+            categoryLabel,
+            reasonText: reasons.join("; ")
+          };
+        });
+
+      updateSummaryCards();
+      renderCharts();
+      applyTableFilters();
+    }
+
+    // UPDATE KARTU RINGKASAN
+    function updateSummaryCards() {
+      const byCat = c => evaluatedData.filter(d => d.category === c);
+
+      const pList = byCat("PEMERIKSAAN");
+      const wList = byCat("PENGAWASAN");
+      const bList = byCat("PEMBINAAN");
+      const rList = byCat("RUTIN");
+
+      document.getElementById("countPemeriksaan").textContent = `${pList.length} WP`;
+      document.getElementById("lossPemeriksaan").textContent = formatRp(pList.reduce((s, d) => s + d.estPotentialLoss, 0));
+
+      document.getElementById("countPengawasan").textContent = `${wList.length} WP`;
+      document.getElementById("lossPengawasan").textContent = formatRp(wList.reduce((s, d) => s + d.estPotentialLoss, 0));
+
+      document.getElementById("countPembinaan").textContent = `${bList.length} WP`;
+      document.getElementById("zeroCountPembinaan").textContent = `${bList.filter(d => d.paidCount === 0).length} WP`;
+
+      document.getElementById("countRutin").textContent = `${rList.length} WP`;
+      document.getElementById("setorRutin").textContent = formatRp(rList.reduce((s, d) => s + d.totalSetorCutoff, 0));
+    }
+
+    function selectRiskCategory(cat) {
+      document.getElementById("filterCategory").value = cat;
+      applyTableFilters();
+    }
+
+    // RENDER GRAFIK SCATTER & SEKTOR
+    function renderCharts() {
+      const activeOnly = evaluatedData.filter(d => d.category !== "NONAKTIF");
+      const toPoints = cat => activeOnly
+        .filter(d => d.category === cat)
+        .map(d => ({
+          x: d.unpaidCount,
+          y: Math.round(d.avgPerPaidMonth / 1000000 * 100) / 100,
+          label: d.nama_usaha
+        }));
+
+      const ctx1 = document.getElementById("riskScatterChart").getContext("2d");
+      if (scatterChart) scatterChart.destroy();
+      scatterChart = new Chart(ctx1, {
+        type: "scatter",
+        data: {
+          datasets: [
+            { label: "Target Pemeriksaan", data: toPoints("PEMERIKSAAN"), backgroundColor: "#e11d48", pointRadius: 6 },
+            { label: "Target Pengawasan", data: toPoints("PENGAWASAN"), backgroundColor: "#d97706", pointRadius: 5 },
+            { label: "Target Pembinaan", data: toPoints("PEMBINAAN"), backgroundColor: "#2563eb", pointRadius: 4 },
+            { label: "Pemantauan Rutin", data: toPoints("RUTIN"), backgroundColor: "#059669", pointRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.raw.label}: ${ctx.raw.x} bln kosong | Rata-rata Rp ${ctx.raw.y} Jt/bln`
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: "Jumlah Bulan Tidak Bayar / Kosong", font: { size: 11, weight: "bold" } },
+              beginAtZero: true,
+              ticks: { stepSize: 1 }
+            },
+            y: {
+              title: { display: true, text: "Rata-rata Setoran (Juta Rp / Bulan)", font: { size: 11, weight: "bold" } },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+
+      // Sector stacked bar
+      const sectors = [...new Set(activeOnly.map(d => d.jenis_pbjt))].sort();
+      const countBySector = (sec, cat) => activeOnly.filter(d => d.jenis_pbjt === sec && d.category === cat).length;
+
+      const ctx2 = document.getElementById("sectorRiskChart").getContext("2d");
+      if (sectorChart) sectorChart.destroy();
+      sectorChart = new Chart(ctx2, {
+        type: "bar",
+        data: {
+          labels: sectors.map(s => s.replace("PBJT ", "")),
+          datasets: [
+            { label: "Pemeriksaan", data: sectors.map(s => countBySector(s, "PEMERIKSAAN")), backgroundColor: "#e11d48" },
+            { label: "Pengawasan", data: sectors.map(s => countBySector(s, "PENGAWASAN")), backgroundColor: "#d97706" },
+            { label: "Pembinaan", data: sectors.map(s => countBySector(s, "PEMBINAAN")), backgroundColor: "#2563eb" },
+            { label: "Rutin", data: sectors.map(s => countBySector(s, "RUTIN")), backgroundColor: "#059669" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { font: { size: 10 } } },
+            y: { stacked: true, ticks: { font: { size: 10 } } }
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // FILTER & SORT TABEL
+    function applyTableFilters() {
+      const q = document.getElementById("filterSearch").value.toLowerCase().trim();
+      const cat = document.getElementById("filterCategory").value;
+      const jenis = document.getElementById("filterJenis").value;
+      const tim = document.getElementById("filterTim").value;
+      const sortBy = document.getElementById("sortBy").value;
+
+      filteredData = evaluatedData.filter(d => {
+        if (q && !`${d.nama_usaha} ${d.npwpd} ${d.nama_pemilik}`.toLowerCase().includes(q)) return false;
+        if (cat && d.category !== cat) return false;
+        if (jenis && d.jenis_pbjt !== jenis) return false;
+        if (tim && d.tim_ar !== tim) return false;
+        return true;
+      });
+
+      filteredData.sort((a, b) => {
+        if (sortBy === "loss_desc") return b.estPotentialLoss - a.estPotentialLoss || b.riskScore - a.riskScore;
+        if (sortBy === "setor_desc") return b.totalSetorCutoff - a.totalSetorCutoff;
+        if (sortBy === "unpaid_desc") return b.unpaidCount - a.unpaidCount || b.avgPerPaidMonth - a.avgPerPaidMonth;
+        return b.riskScore - a.riskScore || b.estPotentialLoss - a.estPotentialLoss;
+      });
+
+      currentPage = 1;
+      renderRiskTable();
+    }
+
+    function renderRiskTable() {
+      const tbody = document.getElementById("riskTableBody");
+      const total = filteredData.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * pageSize;
+      const slice = filteredData.slice(start, start + pageSize);
+
+      document.getElementById("showingCount").textContent = total.toLocaleString("id-ID");
+      document.getElementById("pageInfo").textContent = `Halaman ${currentPage} dari ${totalPages}`;
+      document.getElementById("prevBtn").disabled = currentPage <= 1;
+      document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+
+      if (slice.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400">Tidak ada data Wajib Pajak yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      const badgeStyle = {
+        PEMERIKSAAN: "bg-rose-100 text-rose-800 border-rose-200",
+        PENGAWASAN: "bg-amber-100 text-amber-800 border-amber-200",
+        PEMBINAAN: "bg-blue-100 text-blue-800 border-blue-200",
+        RUTIN: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        NONAKTIF: "bg-slate-200 text-slate-700 border-slate-300"
+      };
+
+      tbody.innerHTML = slice.map((d, idx) => {
+        const num = start + idx + 1;
+        const scoreColor = d.riskScore >= 70 ? "text-rose-600" : d.riskScore >= 45 ? "text-amber-600" : d.riskScore >= 25 ? "text-blue-600" : "text-emerald-600";
+
+        // Mini kotak visual bulan bayar vs kosong
+        const monthDots = d.evalMonths.map((m, i) => {
+          const paid = d[m] > 0;
+          const lbl = MONTH_LABELS[i][0];
+          const cls = paid ? "bg-emerald-500 text-white" : "bg-rose-100 text-rose-700 border border-rose-300";
+          return `<span title="${MONTH_LABELS[i]}: ${formatRp(d[m])}" class="w-4 h-4 rounded-xs text-[9px] font-bold inline-flex items-center justify-center ${cls}">${lbl}</span>`;
+        }).join("");
+
+        return `
+          <tr class="bg-white hover:bg-slate-50 transition">
+            <td class="py-3 px-3 sticky-col-1 text-center font-semibold text-slate-500 border-r border-slate-100">${num}</td>
+            <td class="py-3 px-3 sticky-col-2 border-r border-slate-200">
+              <div class="font-bold text-slate-900">${d.nama_usaha}</div>
+              <div class="text-[10px] font-mono text-slate-500">NPWPD: ${d.npwpd}</div>
+              <div class="text-[10px] text-indigo-700 font-semibold">${d.jenis_pbjt}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-bold text-slate-800">${d.tim_ar}</div>
+              <div class="text-[10px] text-slate-500">${d.pengelola || d.pic_petugas || "-"}</div>
+              ${d.status_kelola === "DES CONS" ? `<span class="px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 text-[9px] font-extrabold">DES CONS</span>` : ""}
+            </td>
+            <td class="py-3 px-3 text-center">
+              <span class="text-sm font-extrabold ${scoreColor}">${d.riskScore}</span>
+              <span class="text-[10px] text-slate-400">/100</span>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${badgeStyle[d.category] || ""}">
+                ${d.categoryLabel}
+              </span>
+              <div class="text-[10px] text-slate-400 mt-1">DB: ${d.status_tindak_lanjut}</div>
+            </td>
+            <td class="py-3 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatRp(d.totalSetorCutoff)}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-700 whitespace-nowrap">${formatRp(d.avgPerPaidMonth)}</td>
+            <td class="py-3 px-3 text-right font-extrabold text-rose-700 whitespace-nowrap bg-rose-50/30">${formatRp(d.estPotentialLoss)}</td>
+            <td class="py-3 px-3">
+              <div class="flex flex-wrap gap-0.5">${monthDots}</div>
+              <div class="text-[10px] font-semibold mt-1 ${d.unpaidCount > 0 ? "text-rose-600" : "text-emerald-700"}">
+                ${d.unpaidCount > 0 ? `${d.unpaidCount} bln kosong (${d.unpaidMonthNames.join(", ")})` : "Lengkap semua masa"}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-[11px] text-slate-600 leading-snug">${d.reasonText}</td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <button onclick="openTargetModal('${encodeURIComponent(d.id_objek)}')"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition">
+                Tetapkan
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderRiskTable();
+    }
+
+    // MODAL TETAPKAN TARGET KE GOOGLE SHEETS
+    function openTargetModal(encId) {
+      const id = decodeURIComponent(encId);
+      const item = evaluatedData.find(d => d.id_objek === id);
+      if (!item) return;
+
+      document.getElementById("mHiddenId").value = item.id_objek;
+      document.getElementById("mIdObjek").textContent = `${item.id_objek} • NPWPD: ${item.npwpd}`;
+      document.getElementById("mNamaUsaha").textContent = item.nama_usaha;
+      document.getElementById("mRecBadge").textContent = item.categoryLabel;
+      document.getElementById("mRecScore").textContent = item.riskScore;
+      document.getElementById("mRecReason").textContent = item.reasonText;
+
+      document.getElementById("mStatusTindakLanjut").value = item.categoryLabel;
+      document.getElementById("mPic").value = item.pic_petugas || item.pengelola || "";
+      document.getElementById("mCatatan").value = `[CRM Skor ${item.riskScore}/100 - ${item.categoryLabel}] ${item.reasonText}`;
+
+      document.getElementById("targetModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeTargetModal() {
+      document.getElementById("targetModal").classList.add("hidden");
+    }
+
+    document.getElementById("targetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id_objek = document.getElementById("mHiddenId").value;
+      const item = evaluatedData.find(d => d.id_objek === id_objek);
+      if (!item) return;
+
+      const status_tindak_lanjut = document.getElementById("mStatusTindakLanjut").value;
+      const pic_petugas = document.getElementById("mPic").value.trim();
+      const catatan = document.getElementById("mCatatan").value.trim();
+      const btn = document.getElementById("mSubmitBtn");
+
+      btn.disabled = true;
+      try {
+        const res = await fetch(getScriptUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "updateFollowup",
+            id_objek: item.id_objek,
+            npwpd: item.npwpd,
+            nama_usaha: item.nama_usaha,
+            jenis_pbjt: item.jenis_pbjt,
+            status_operasional: item.status_operasional,
+            status_tindak_lanjut,
+            status_baru: status_tindak_lanjut,
+            pic_petugas,
+            link_map: item.link_map,
+            catatan
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success" || json.success === true) {
+          item.status_tindak_lanjut = status_tindak_lanjut;
+          item.pic_petugas = pic_petugas;
+          item.catatan = catatan;
+          renderRiskTable();
+          closeTargetModal();
+          showToast(`Penetapan "${status_tindak_lanjut}" tersimpan ke Google Sheets!`, "success");
+        } else {
+          showToast(json.message || "Gagal menyimpan penetapan target.", "error");
+        }
+      } catch (err) {
+        showToast("Gagal terhubung ke server GAS.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // API URL SETTINGS
+    function openApiModal() {
+      document.getElementById("apiUrlInput").value = getScriptUrl();
+      document.getElementById("apiModal").classList.remove("hidden");
+    }
+    function closeApiModal() {
+      document.getElementById("apiModal").classList.add("hidden");
+    }
+    function saveApiUrl() {
+      const val = document.getElementById("apiUrlInput").value.trim();
+      if (val) localStorage.setItem(STORAGE_URL_KEY, val);
+      closeApiModal();
+      showToast("URL API disimpan.", "success");
+    }
+
+    // EXPORT EXCEL & PDF KERTAS KERJA CRM
+    function exportRiskExcel() {
+      if (filteredData.length === 0) return showToast("Tidak ada data untuk diekspor.", "error");
+      const rows = filteredData.map((d, i) => ({
+        No: i + 1,
+        ID_Objek: d.id_objek,
+        NPWPD: d.npwpd,
+        Nama_Usaha: d.nama_usaha,
+        Jenis_PBJT: d.jenis_pbjt,
+        Tim_AR: d.tim_ar,
+        Pengelola: d.pengelola,
+        Status_Kelola: d.status_kelola,
+        Skor_Risiko: d.riskScore,
+        Rekomendasi_Sasaran: d.categoryLabel,
+        Total_Setor_Evaluasi: d.totalSetorCutoff,
+        Rata_Rata_Per_Bulan: Math.round(d.avgPerPaidMonth),
+        Estimasi_Potensi_Hilang: Math.round(d.estPotentialLoss),
+        Jumlah_Bulan_Bayar: d.paidCount,
+        Jumlah_Bulan_Kosong: d.unpaidCount,
+        Daftar_Bulan_Kosong: d.unpaidMonthNames.join(", "),
+        Indikator_Risiko: d.reasonText,
+        Status_DB_Saat_Ini: d.status_tindak_lanjut
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Analisis_Risiko_PBJT");
+      XLSX.writeFile(wb, `CRM_Risiko_PBJT_2026_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Kertas kerja Excel berhasil diunduh.", "success");
+    }
+
+    function exportRiskPDF() {
+      if (filteredData.length === 0) return showToast("Tidak ada data untuk dicetak.", "error");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+
+      doc.setFontSize(13);
+      doc.text("DAFTAR SASARAN PEMERIKSAAN, PENGAWASAN & PEMBINAAN WP PBJT 2026", 14, 15);
+      doc.setFontSize(9);
+      doc.text(`Badan Pendapatan Daerah Kabupaten Lombok Tengah | Dicetak: ${new Date().toLocaleString("id-ID")}`, 14, 21);
+
+      const body = filteredData.map((d, i) => [
+        i + 1,
+        d.npwpd,
+        d.nama_usaha,
+        `${d.tim_ar}\n${d.pengelola || "-"}`,
+        `${d.riskScore}/100`,
+        d.categoryLabel,
+        formatRp(d.totalSetorCutoff),
+        formatRp(d.estPotentialLoss),
+        `${d.unpaidCount} bln (${d.unpaidMonthNames.join(", ") || "-"})`,
+        d.reasonText
+      ]);
+
+      doc.autoTable({
+        startY: 26,
+        head: [["No", "NPWPD", "Nama Usaha", "Tim & Pengelola", "Skor", "Sasaran", "Total Setor", "Potensi Hilang", "Bulan Kosong", "Indikator Risiko"]],
+        body,
+        styles: { fontSize: 6.8, cellPadding: 2 },
+        headStyles: { fillColor: [30, 27, 75] }
+      });
+
+      doc.save(`Sasaran_CRM_PBJT_2026_${new Date().toISOString().slice(0, 10)}.pdf`);
+      showToast("Daftar sasaran PDF berhasil diunduh.", "success");
+    }
+  </script>
+</body>
+</html>
